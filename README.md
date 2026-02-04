@@ -75,7 +75,12 @@ uvx llama-verifications run-benchmarks \
    --model <model-id> \
    --num-examples 10
 ```
-💡Pro-Tip: You can control parallelism via `--max-parallel-generations 10`
+
+**Options:**
+- `--max-parallel-generations 10` - Control parallelism (default: 10)
+- `--skip-model-check` - Skip the preflight model verification (see below)
+
+> **Note:** Before running benchmarks, the tool makes a single test API call to verify the model is accessible. This prevents wasting time on parallel requests that would all fail if the model doesn't exist. If your provider doesn't support this check or you want to bypass it, use `--skip-model-check`.
 
 You can also run all benchmarks against a specific model or provider using the following script:
 
@@ -115,6 +120,9 @@ uvx llama-verifications run-tests --provider <provider>
 # to run all tests across all providers and their respective supported models
 uvx llama-verifications run-tests
 ```
+
+**Options:**
+- `--skip-model-check` - Skip the preflight model verification check
 
 ### Generate Functional Test Report
 

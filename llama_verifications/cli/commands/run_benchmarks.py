@@ -49,6 +49,11 @@ console = Console()
     is_flag=True,
     help="Continue with remaining benchmarks even if one fails",
 )
+@click.option(
+    "--skip-model-check",
+    is_flag=True,
+    help="Skip the preflight model verification check",
+)
 def run_benchmarks_command(
     provider,
     model,
@@ -58,6 +63,7 @@ def run_benchmarks_command(
     max_parallel_generations,
     sleep_seconds_after_generation,
     continue_on_failure,
+    skip_model_check,
 ):
     benchmark_ids = [bid.strip() for bid in benchmark_list.split(",")]
 
@@ -72,7 +78,7 @@ def run_benchmarks_command(
             )
             return
 
-    model_impl, provider_name = get_openai_model(provider, model)
+    model_impl, provider_name = get_openai_model(provider, model, skip_model_check=skip_model_check)
     if model_impl is None:
         return
 

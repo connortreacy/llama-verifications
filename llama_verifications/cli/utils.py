@@ -41,8 +41,14 @@ def _get_api_key_for_url(url):
         return os.getenv("API_KEY", os.getenv("OPENAI_API_KEY"))
 
 
-def get_openai_model(provider_name_or_url, model_id):
-    """Get OpenAI model instance for provider/model, handling URLs and named providers"""
+def get_openai_model(provider_name_or_url, model_id, skip_model_check=False):
+    """Get OpenAI model instance for provider/model, handling URLs and named providers.
+
+    Args:
+        provider_name_or_url: Either a provider name from config or a base URL
+        model_id: The model identifier to use
+        skip_model_check: If True, skip the preflight model verification check
+    """
 
     if _is_url(provider_name_or_url):
         # Handle URL provider
@@ -71,27 +77,37 @@ def get_openai_model(provider_name_or_url, model_id):
             )
             return None, None
 
-    # Always test connectivity
-    try:
-        console.print(f"🔍 Testing connectivity to {base_url}...")
+    # Preflight check: verify model works with a minimal chat completion request
+    if not skip_model_check:
+        try:
+            console.print(f"🔍 Verifying model '{model_id}' at {base_url}...")
 
-        client = OpenAI(api_key=api_key, base_url=base_url)
-        models = [m.id for m in client.models.list()]
+            client = OpenAI(api_key=api_key, base_url=base_url)
+            # Make a minimal request to verify the model exists and is accessible
+            client.chat.completions.create(
+                model=model_id,
+                messages=[{"role": "user", "content": "hi"}],
+                max_tokens=1,
+            )
 
-        console.print(f"[green]✅ Connected successfully.[/green] Found {len(models)} models.")
+            console.print(f"[green]✅ Model '{model_id}' is available and responding.[/green]")
 
-        if model_id not in models:
-            model_list = ", ".join(models[:5])
-            if len(models) > 5:
-                model_list += "..."
-            console.print(f"[red]❌ Error:[/red] Model '{model_id}' not found. Available models: {model_list}")
+        except Exception as e:
+            error_msg = str(e).lower()
+            # Check for common "model not found" error patterns
+            if "model" in error_msg and ("not found" in error_msg or "does not exist" in error_msg):
+                console.print(
+                    f"[red]❌ Error:[/red] Model '{model_id}' not found at {base_url}.\n"
+                    f"Use --skip-model-check to bypass this verification."
+                )
+            else:
+                console.print(
+                    f"[red]❌ Error:[/red] Failed to verify model '{model_id}' at {base_url}: {e}\n"
+                    f"Use --skip-model-check to bypass this verification."
+                )
             return None, None
-
-        console.print(f"[green]✅ Model '{model_id}' is available.[/green]")
-
-    except Exception as e:
-        console.print(f"[red]❌ Error:[/red] Failed to connect to {base_url}: {e}")
-        return None, None
+    else:
+        console.print(f"[yellow]⚠ Skipping model check for '{model_id}' at {base_url}[/yellow]")
 
     # Create and return the OpenAI model
     model = OpenAIModel(model_id=model_id, base_url=base_url, api_key=api_key)

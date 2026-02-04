@@ -21,11 +21,17 @@ console = Console()
 @click.argument("model", type=str)
 @click.argument("test_list", type=str, required=False)
 @click.argument("pytest_args", nargs=-1)
+@click.option(
+    "--skip-model-check",
+    is_flag=True,
+    help="Skip the preflight model verification check",
+)
 def run_tests_command(
     provider,
     model,
     test_list,
     pytest_args,
+    skip_model_check,
 ):
     """
     Run LLM verifications for a specific model and provider combination.
@@ -33,7 +39,7 @@ def run_tests_command(
     """
 
     # Test connectivity first and get model details
-    model_impl, provider_name = get_openai_model(provider, model)
+    model_impl, provider_name = get_openai_model(provider, model, skip_model_check=skip_model_check)
     if model_impl is None:
         sys.exit(1)  # Error messaging handled in utils
 
